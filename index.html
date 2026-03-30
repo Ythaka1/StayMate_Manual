@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StayMate AI — Client Manual</title>
+  <meta name="description" content="Complete setup and operations manual for StayMate AI hotel concierge system."/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A2E36'/%3E%3Cg stroke='%23D4AF37' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Crect x='20' y='24' width='6' height='24'/%3E%3Crect x='29' y='16' width='6' height='32'/%3E%3Crect x='38' y='28' width='6' height='20'/%3E%3Cline x1='14' y1='48' x2='50' y2='48'/%3E%3C/g%3E%3Cpolygon points='32,7 33.4,11.2 37.8,11.2 34.2,13.8 35.6,18 32,15.4 28.4,18 29.8,13.8 26.2,11.2 30.6,11.2' fill='%23D4AF37'/%3E%3C/svg%3E"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --P:  #0A2E36; --Pfg: #F8F6F0;
+      --A:  #D4AF37; --Afg: #FFFFFF;
+      --S:  #F8F6F0;
+      --M:  #807566;
+      --BG: #FFFFFF; --FG: #1C1C1C;
+      --BR: #E8E4DC;
+      --OK: #1A4D1A; --OKfg: #d1fae5;
+      --ERR:#EF4444;
+      --SB: 260px;
+      --NAV: 60px;
+    }
+    [data-dark="true"] {
+      --BG: hsl(186,72%,6%);  --FG: #F8F6F0;
+      --S:  hsl(186,60%,10%); --BR: rgba(212,175,55,.14);
+      --M:  rgba(248,246,240,.45);
+      --P:  hsl(186,72%,6%);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family:'Inter',sans-serif; background:var(--BG); color:var(--FG); transition:background .25s,color .25s; }
+    h1,h2,h3,h4,.serif { font-family:'Playfair Display',serif; }
+    code, .mono { font-family:'JetBrains Mono',monospace; }
+
+    /* Progress */
+    #prog { position:fixed; top:0; left:0; height:3px; width:0; background:linear-gradient(90deg,#0A2E36,#D4AF37); z-index:9999; transition:width .08s; }
+
+    /* Sidebar */
+    .layout { display:flex; min-height:calc(100vh - var(--NAV)); }
+    .sidebar {
+      width:var(--SB); min-width:var(--SB);
+      position:sticky; top:var(--NAV);
+      height:calc(100vh - var(--NAV));
+      overflow-y:auto; flex-shrink:0;
+      border-right:1px solid var(--BR);
+      background:var(--BG);
+      transition:background .25s;
+    }
+    .sidebar::-webkit-scrollbar { width:4px; }
+    .sidebar::-webkit-scrollbar-thumb { background:var(--BR); border-radius:4px; }
+    .content-area { flex:1; min-width:0; }
+    @media(max-width:900px) { .sidebar { display:none; } }
+
+    /* Nav */
+    .nav-bar {
+      position:sticky; top:0; z-index:100;
+      height:var(--NAV);
+      background:var(--P);
+      border-bottom:1px solid rgba(212,175,55,.2);
+      display:flex; align-items:center;
+    }
+
+    /* Sections */
+    .section-wrap { padding:4rem 3rem 5rem; border-bottom:1px solid var(--BR); max-width:860px; }
+    @media(max-width:700px) { .section-wrap { padding:2.5rem 1.25rem 3rem; } }
+
+    /* Cards & boxes */
+    .card { background:var(--S); border:1px solid var(--BR); border-radius:1rem; }
+    .card-dark { background:var(--P); border:1px solid rgba(212,175,55,.2); border-radius:1rem; }
+    .tip-box  { background:rgba(212,175,55,.08); border:1px solid rgba(212,175,55,.3); border-left:3px solid #D4AF37; border-radius:.75rem; padding:1rem 1.25rem; font-size:.875rem; color:var(--FG); }
+    .warn-box { background:rgba(239,68,68,.07); border:1px solid rgba(239,68,68,.25); border-left:3px solid #EF4444; border-radius:.75rem; padding:1rem 1.25rem; font-size:.875rem; }
+    .ok-box   { background:rgba(26,77,26,.08); border:1px solid rgba(26,77,26,.25); border-left:3px solid #1A4D1A; border-radius:.75rem; padding:1rem 1.25rem; font-size:.875rem; }
+    .cred-box { background:var(--P); border:1px solid rgba(212,175,55,.25); border-radius:.75rem; padding:1rem 1.5rem; font-family:'JetBrains Mono',monospace; }
+    .url-box  { background:var(--S); border:1px solid var(--BR); border-radius:.625rem; padding:.75rem 1rem; font-family:'JetBrains Mono',monospace; font-size:.8rem; display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
+    .step-num { width:2.25rem; height:2.25rem; border-radius:50%; background:var(--A); color:#0A2E36; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:.9rem; flex-shrink:0; }
+    .screen-ph { border-radius:.75rem; background:linear-gradient(135deg,var(--P) 0%,#0d3d4a 100%); border:1px solid rgba(212,175,55,.15); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:.75rem; color:rgba(248,246,240,.4); font-size:.8rem; }
+
+    /* TOC active */
+    .toc-link { display:flex; align-items:center; gap:.625rem; padding:.55rem 1.25rem; font-size:.82rem; font-weight:500; border-left:2px solid transparent; transition:all .18s; color:var(--M); text-decoration:none; cursor:pointer; }
+    .toc-link:hover { color:var(--FG); background:var(--S); }
+    .toc-link.active { border-left-color:#D4AF37; color:#D4AF37; background:rgba(212,175,55,.07); }
+
+    /* Animations */
+    .reveal { opacity:0; transform:translateY(22px); transition:opacity .6s ease,transform .6s ease; }
+    .reveal.vis { opacity:1; transform:none; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }
+    .float-anim { animation:float 3.5s ease-in-out infinite; }
+    @keyframes pulse-d { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.4)} }
+    .pdot { animation:pulse-d 1.8s ease-in-out infinite; display:inline-block; }
+
+    /* Buttons */
+    .btn-gold { background:var(--A); color:#0A2E36; font-weight:700; border:none; border-radius:.75rem; cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:.5rem; }
+    .btn-gold:hover { filter:brightness(1.08); box-shadow:0 0 25px -5px rgba(212,175,55,.4); transform:translateY(-1px); }
+    .btn-outline-w { background:transparent; color:#F8F6F0; border:1.5px solid rgba(212,175,55,.45); font-weight:600; border-radius:.75rem; cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:.5rem; }
+    .btn-outline-w:hover { border-color:#D4AF37; color:#D4AF37; }
+
+    /* Print */
+    @media print {
+      .sidebar, .nav-bar, #prog { display:none !important; }
+      .content-area { padding:0; }
+      .section-wrap { page-break-inside:avoid; }
+    }
+
+    /* Section divider line */
+    .gold-line { height:2px; background:linear-gradient(90deg,transparent,#D4AF37,transparent); opacity:.25; }
+    .section-num { font-size:.7rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#D4AF37; margin-bottom:.35rem; }
+
+    /* Copy toast */
+    .toast { position:fixed; bottom:1.5rem; right:1.5rem; background:#0A2E36; color:#D4AF37; padding:.75rem 1.25rem; border-radius:.75rem; border:1px solid rgba(212,175,55,.3); font-size:.82rem; font-weight:600; z-index:9999; animation:fadeInUp .3s ease; }
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ── CONFIG ── */
+const U = {
+  guest:    'https://guest-dash.lovable.app/welcome?room=',
+  staff:    'https://staff-dash.lovable.app',
+  admin:    'https://staff-dash.lovable.app/admin',
+  calendly: 'https://calendly.com/hakimcastro41/staymate-ai',
+  wa:       'https://wa.me/254704925908',
+  email:    'hakimcastro41@gmail.com',
+};
+const DEMO = { email:'staff@staymate.demo', pw:'123456' };
+
+const TOC = [
+  { id:'welcome',        label:'Welcome',              emoji:'🏨' },
+  { id:'quick-start',   label:'Quick Start (30 min)', emoji:'⚡' },
+  { id:'admin-guide',   label:'Admin Panel',          emoji:'🖥️' },
+  { id:'guest-guide',   label:'Guest Experience',     emoji:'✨' },
+  { id:'staff-guide',   label:'Staff Dashboard',      emoji:'📊' },
+  { id:'customization', label:'Hotel Customization',  emoji:'🎨' },
+  { id:'ai-questions',  label:'AI Questions',         emoji:'🤖' },
+  { id:'pricing',       label:'Pricing & Billing',    emoji:'💳' },
+  { id:'support',       label:'Support',              emoji:'🆘' },
+  { id:'best-practices',label:'Best Practices',       emoji:'🏆' },
+];
+
+/* ── LOGO ── */
+function Logo({ size=36 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="64" height="64" rx="12" fill="#0A2E36"/>
+      <g stroke="#D4AF37" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="20" y="24" width="6" height="24" fill="none"/>
+        <rect x="29" y="16" width="6" height="32" fill="none"/>
+        <rect x="38" y="28" width="6" height="20" fill="none"/>
+        <line x1="14" y1="48" x2="50" y2="48"/>
+      </g>
+      <polygon points="32,7 33.4,11.2 37.8,11.2 34.2,13.8 35.6,18 32,15.4 28.4,18 29.8,13.8 26.2,11.2 30.6,11.2" fill="#D4AF37"/>
+    </svg>
+  );
+}
+
+/* ── ICONS ── */
+const Ic = {
+  Copy:    ()=><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>,
+  Ext:     ()=><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>,
+  Check:   ()=><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>,
+  Arr:     ()=><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>,
+  Sun:     ()=><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>,
+  Moon:    ()=><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>,
+  Menu:    ()=><svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>,
+  Print:   ()=><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>,
+  Warn:    ()=><svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+};
+
+/* ── HELPER COMPONENTS ── */
+function useCopy() {
+  const [toast, setToast] = useState(null);
+  const copy = (txt, label='Copied!') => {
+    navigator.clipboard.writeText(txt).then(() => {
+      setToast(label);
+      setTimeout(() => setToast(null), 2000);
+    });
+  };
+  return { copy, toast };
+}
+
+function Toast({ msg }) {
+  if (!msg) return null;
+  return <div className="toast">✓ {msg}</div>;
+}
+
+function URLBox({ url, label }) {
+  const { copy, toast } = useCopy();
+  return (
+    <>
+      <Toast msg={toast}/>
+      <div className="url-box">
+        <div className="flex-1 min-w-0">
+          {label && <div style={{fontSize:'.7rem',color:'var(--M)',marginBottom:'.2rem',fontFamily:'Inter'}}>{label}</div>}
+          <span style={{color:'var(--FG)',wordBreak:'break-all'}}>{url}</span>
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <button onClick={() => copy(url,'URL copied!')}
+                  style={{padding:'.35rem .6rem',borderRadius:'.5rem',background:'var(--BR)',border:'none',cursor:'pointer',color:'var(--M)',display:'flex',alignItems:'center',gap:'.25rem',fontSize:'.75rem'}}>
+            <Ic.Copy/> Copy
+          </button>
+          <a href={url} target="_blank" rel="noopener"
+             style={{padding:'.35rem .6rem',borderRadius:'.5rem',background:'var(--A)',border:'none',cursor:'pointer',color:'#0A2E36',display:'flex',alignItems:'center',gap:'.25rem',fontSize:'.75rem',fontWeight:600,textDecoration:'none'}}>
+            <Ic.Ext/> Open
+          </a>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function CredBox() {
+  const { copy, toast } = useCopy();
+  return (
+    <>
+      <Toast msg={toast}/>
+      <div className="cred-box">
+        <div style={{fontSize:'.7rem',color:'rgba(212,175,55,.6)',marginBottom:'.75rem',letterSpacing:'.1em',fontFamily:'Inter',fontWeight:600}}>DEMO CREDENTIALS</div>
+        {[['Email', DEMO.email], ['Password', DEMO.pw]].map(([k,v]) => (
+          <div key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'.5rem'}}>
+            <span style={{color:'rgba(248,246,240,.5)',fontSize:'.8rem',minWidth:80}}>{k}</span>
+            <span style={{color:'#D4AF37',fontSize:'.875rem',flex:1,margin:'0 .75rem'}}>{v}</span>
+            <button onClick={() => copy(v, `${k} copied!`)}
+                    style={{background:'rgba(212,175,55,.15)',border:'1px solid rgba(212,175,55,.25)',borderRadius:'.4rem',padding:'.25rem .5rem',cursor:'pointer',color:'#D4AF37',fontSize:'.7rem',display:'flex',alignItems:'center',gap:'.25rem'}}>
+              <Ic.Copy/>
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function TipBox({ children }) {
+  return <div className="tip-box"><span style={{color:'#D4AF37',marginRight:'.4rem'}}>💡</span>{children}</div>;
+}
+function WarnBox({ children }) {
+  return <div className="warn-box"><span style={{color:'#EF4444',marginRight:'.4rem'}}><Ic.Warn/></span><span style={{color:'var(--ERR)'}}>{children}</span></div>;
+}
+function OKBox({ children }) {
+  return <div className="ok-box"><span style={{marginRight:'.4rem'}}>✅</span><span style={{color:'var(--OK)',fontWeight:600}}>{children}</span></div>;
+}
+
+function StepCard({ number, title, tag, children }) {
+  return (
+    <div style={{display:'flex',gap:'1rem',marginBottom:'1.75rem',alignItems:'flex-start'}}>
+      <div style={{paddingTop:'.15rem'}}>
+        <div className="step-num">{number}</div>
+      </div>
+      <div style={{flex:1,minWidth:0}}>
+        {tag && <span style={{fontSize:'.68rem',fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'#D4AF37',display:'block',marginBottom:'.3rem'}}>{tag}</span>}
+        <h4 className="serif" style={{fontSize:'1.1rem',fontWeight:700,color:'var(--P) !important',marginBottom:'.75rem',color:'var(--FG)'}}>{title}</h4>
+        <div style={{color:'var(--M)',lineHeight:1.7,fontSize:'.9rem'}}>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function ScreenPH({ label, height=180 }) {
+  return (
+    <div className="screen-ph" style={{height}}>
+      <div style={{fontSize:'2rem',opacity:.3}}>🖥️</div>
+      <span style={{padding:'.35rem .75rem',borderRadius:'999px',background:'rgba(212,175,55,.1)',border:'1px solid rgba(212,175,55,.2)',fontSize:'.72rem'}}>{label}</span>
+    </div>
+  );
+}
+
+function SectionHead({ id, n, title, sub }) {
+  return (
+    <div style={{marginBottom:'2.5rem'}}>
+      <div className="section-num">Section {n}</div>
+      <h2 className="serif" style={{fontSize:'clamp(1.6rem,3vw,2.25rem)',fontWeight:800,color:'var(--FG)',lineHeight:1.15,marginBottom:'.6rem'}}>{title}</h2>
+      {sub && <p style={{color:'var(--M)',fontSize:'.95rem',lineHeight:1.7}}>{sub}</p>}
+      <div className="gold-line" style={{marginTop:'1.25rem'}}/>
+    </div>
+  );
+}
+
+function Chip({ children, color='teal' }) {
+  const bg = color==='gold' ? 'rgba(212,175,55,.12)' : 'rgba(10,46,54,.07)';
+  const cl = color==='gold' ? '#D4AF37' : '#0A2E36';
+  return (
+    <span style={{display:'inline-flex',alignItems:'center',gap:'.35rem',background:bg,color:cl,border:`1px solid ${cl}22`,borderRadius:'999px',fontSize:'.76rem',fontWeight:600,padding:'.25rem .75rem',margin:'.2rem .2rem .2rem 0'}}>
+      {children}
+    </span>
+  );
+}
+
+/* ── PROGRESS BAR ── */
+function ProgressBar() {
+  useEffect(() => {
+    const bar = document.getElementById('prog');
+    const h = () => {
+      const pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight) * 100;
+      bar.style.width = pct + '%';
+    };
+    window.addEventListener('scroll', h, { passive:true });
+    return () => window.removeEventListener('scroll', h);
+  }, []);
+  return <div id="prog"/>;
+}
+
+/* ── NAV ── */
+function Nav({ dark, setDark, onToc }) {
+  return (
+    <nav className="nav-bar">
+      <div style={{maxWidth:'100%',width:'100%',padding:'0 1.25rem',display:'flex',alignItems:'center',gap:'1rem'}}>
+        <button className="md:hidden" onClick={onToc} style={{background:'none',border:'none',cursor:'pointer',color:'#D4AF37',display:'flex',padding:'.25rem'}}>
+          <Ic.Menu/>
+        </button>
+        <a href="#welcome" style={{display:'flex',alignItems:'center',gap:'.625rem',textDecoration:'none'}}>
+          <Logo size={34}/>
+          <div>
+            <div className="serif" style={{color:'#F8F6F0',fontWeight:800,fontSize:'1rem',lineHeight:1}}>StayMate<span style={{color:'#D4AF37'}}>AI</span></div>
+            <div style={{color:'rgba(248,246,240,.4)',fontSize:'.6rem',letterSpacing:'.12em',textTransform:'uppercase'}}>Client Manual</div>
+          </div>
+        </a>
+
+        <div style={{flex:1}}/>
+
+        <div style={{display:'flex',alignItems:'center',gap:'.625rem'}}>
+          <button onClick={() => window.print()} title="Print manual"
+                  style={{background:'rgba(212,175,55,.12)',border:'1px solid rgba(212,175,55,.25)',borderRadius:'.5rem',padding:'.4rem .7rem',cursor:'pointer',color:'#D4AF37',display:'flex',alignItems:'center',gap:'.35rem',fontSize:'.75rem'}}>
+            <Ic.Print/><span className="hidden sm:inline">Print</span>
+          </button>
+          <button onClick={() => setDark(d => !d)}
+                  style={{background:'rgba(212,175,55,.12)',border:'1px solid rgba(212,175,55,.25)',borderRadius:'.5rem',padding:'.4rem .7rem',cursor:'pointer',color:'#D4AF37',display:'flex',alignItems:'center',gap:'.35rem',fontSize:'.75rem'}}>
+            {dark ? <Ic.Sun/> : <Ic.Moon/>}
+            <span className="hidden sm:inline">{dark ? 'Light' : 'Dark'}</span>
+          </button>
+          <a href={U.calendly} target="_blank" rel="noopener" className="btn-gold"
+             style={{padding:'.4rem 1rem',fontSize:'.78rem',textDecoration:'none'}}>
+            Book Demo <Ic.Arr/>
+          </a>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+/* ── SIDEBAR TOC ── */
+function Sidebar({ active }) {
+  return (
+    <aside className="sidebar">
+      <div style={{padding:'1.5rem 1rem 1rem',borderBottom:'1px solid var(--BR)'}}>
+        <div style={{fontSize:'.68rem',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase',color:'var(--M)',marginBottom:'.5rem'}}>Contents</div>
+      </div>
+      <nav style={{paddingTop:'.5rem',paddingBottom:'2rem'}}>
+        {TOC.map(t => (
+          <a key={t.id} href={`#${t.id}`}
+             className={`toc-link ${active===t.id ? 'active':''}`}>
+            <span style={{fontSize:'.9rem'}}>{t.emoji}</span>
+            <span style={{lineHeight:1.3}}>{t.label}</span>
+          </a>
+        ))}
+        <div style={{padding:'1.25rem 1rem .5rem',marginTop:'.5rem',borderTop:'1px solid var(--BR)'}}>
+          <a href={U.calendly} target="_blank" rel="noopener"
+             style={{display:'block',textAlign:'center',background:'#D4AF37',color:'#0A2E36',fontWeight:700,fontSize:'.78rem',padding:'.6rem',borderRadius:'.625rem',textDecoration:'none'}}>
+            📅 Book Free Demo
+          </a>
+        </div>
+      </nav>
+    </aside>
+  );
+}
+
+/* ── MOBILE TOC DRAWER ── */
+function TocDrawer({ open, onClose, active }) {
+  if (!open) return null;
+  return (
+    <div style={{position:'fixed',inset:0,zIndex:200,display:'flex'}}>
+      <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.5)'}} onClick={onClose}/>
+      <div style={{position:'relative',width:280,background:'var(--BG)',height:'100%',overflowY:'auto',paddingTop:'var(--NAV)'}}>
+        <div style={{padding:'1rem'}}>
+          {TOC.map(t => (
+            <a key={t.id} href={`#${t.id}`}
+               className={`toc-link ${active===t.id?'active':''}`}
+               onClick={onClose}>
+              <span>{t.emoji}</span><span>{t.label}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 1 — WELCOME
+════════════════════════════════ */
+function SWelcome() {
+  return (
+    <section id="welcome" className="reveal">
+      {/* Hero */}
+      <div style={{background:'#0A2E36',borderRadius:'1.25rem',padding:'3rem 2.5rem',marginBottom:'2.5rem',position:'relative',overflow:'hidden'}}>
+        <div style={{position:'absolute',top:'-60px',right:'-60px',width:240,height:240,borderRadius:'50%',background:'radial-gradient(circle,rgba(212,175,55,.12) 0%,transparent 70%)'}}/>
+        <div style={{position:'absolute',bottom:'-40px',left:'10%',width:180,height:180,borderRadius:'50%',background:'radial-gradient(circle,rgba(212,175,55,.08) 0%,transparent 70%)'}}/>
+        <div style={{position:'relative',zIndex:1}}>
+          <div className="float-anim" style={{marginBottom:'1.25rem'}}>
+            <Logo size={60}/>
+          </div>
+          <div style={{fontSize:'.72rem',fontWeight:700,letterSpacing:'.18em',textTransform:'uppercase',color:'rgba(212,175,55,.7)',marginBottom:'.5rem'}}>Client Manual — v2.0</div>
+          <h1 className="serif" style={{fontSize:'clamp(2rem,5vw,3rem)',fontWeight:800,color:'#F8F6F0',lineHeight:1.1,marginBottom:'.75rem'}}>
+            Welcome to<br/><span style={{color:'#D4AF37'}}>StayMate AI</span>
+          </h1>
+          <p style={{color:'rgba(248,246,240,.6)',fontSize:'1.05rem',maxWidth:520,lineHeight:1.7,marginBottom:'2rem'}}>
+            Your 24/7 Digital Concierge. This manual will get your hotel fully operational in under <strong style={{color:'#D4AF37'}}>30 minutes</strong>.
+          </p>
+          <div style={{display:'flex',flexWrap:'wrap',gap:'.75rem'}}>
+            <a href="#quick-start" className="btn-gold" style={{padding:'.75rem 1.5rem',fontSize:'.9rem',textDecoration:'none'}}>
+              ⚡ Start Setup <Ic.Arr/>
+            </a>
+            <a href={U.calendly} target="_blank" rel="noopener" className="btn-outline-w"
+               style={{padding:'.75rem 1.5rem',fontSize:'.9rem',textDecoration:'none'}}>
+              📅 Book Free Demo
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {/* What's included */}
+      <div style={{marginBottom:'2.5rem'}}>
+        <h3 className="serif" style={{fontSize:'1.25rem',fontWeight:700,marginBottom:'1.25rem',color:'var(--FG)'}}>What's Included in Your Package</h3>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:'1rem'}}>
+          {[
+            { emoji:'🖥️', title:'Admin Panel', desc:'Check in guests, manage stays, generate QR codes', color:'#0A2E36', url:U.admin },
+            { emoji:'✨', title:'Guest App', desc:'Personalised AI concierge for every guest, no app download', color:'#D4AF37', url:U.guest+'[ROOM]' },
+            { emoji:'📊', title:'Staff Dashboard', desc:'Real-time request management for your team', color:'#1A4D1A', url:U.staff },
+          ].map(card => (
+            <div key={card.title} className="card" style={{padding:'1.25rem',borderLeft:`3px solid ${card.color}`}}>
+              <div style={{fontSize:'1.75rem',marginBottom:'.625rem'}}>{card.emoji}</div>
+              <h4 style={{fontWeight:700,fontSize:'.95rem',marginBottom:'.35rem',color:'var(--FG)'}}>{card.title}</h4>
+              <p style={{fontSize:'.82rem',color:'var(--M)',lineHeight:1.6,marginBottom:'.75rem'}}>{card.desc}</p>
+              <a href={card.url.includes('[')? '#customization' : card.url} target={card.url.includes('[')? undefined:'_blank'} rel="noopener"
+                 style={{fontSize:'.75rem',fontWeight:600,color:card.color,textDecoration:'none',display:'inline-flex',alignItems:'center',gap:'.3rem'}}>
+                Open <Ic.Arr/>
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Table of Contents */}
+      <div className="card" style={{padding:'1.5rem'}}>
+        <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1.25rem',color:'var(--FG)'}}>📋 Table of Contents</h3>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:'.35rem'}}>
+          {TOC.map((t,i) => (
+            <a key={t.id} href={`#${t.id}`}
+               style={{display:'flex',alignItems:'center',gap:'.625rem',padding:'.5rem .75rem',borderRadius:'.5rem',textDecoration:'none',color:'var(--M)',fontSize:'.85rem',transition:'all .18s'}}>
+              <span style={{color:'#D4AF37',fontWeight:700,minWidth:20,fontSize:'.8rem'}}>{i+1}.</span>
+              <span>{t.emoji}</span>
+              <span style={{fontWeight:500}}>{t.label}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 2 — QUICK START
+════════════════════════════════ */
+function SQuickStart() {
+  return (
+    <section id="quick-start" className="reveal">
+      <SectionHead id="quick-start" n="2" title="Quick Start Guide"
+        sub="Follow these four steps in order. Average setup time: 30 minutes."/>
+
+      <div className="ok-box" style={{marginBottom:'2rem'}}>
+        You'll need: a laptop or tablet, internet connection, and your StayMate login credentials (provided by email after sign-up).
+      </div>
+
+      <StepCard number="1" tag="Step 1 — 2 min" title="Access Your Admin Panel">
+        <URLBox url={U.admin} label="Admin Panel URL"/>
+        <div style={{height:'.75rem'}}/>
+        <CredBox/>
+        <div style={{height:'.75rem'}}/>
+        <TipBox>Bookmark the Admin Panel URL for quick daily access. Consider making it your browser's start page at the front desk computer.</TipBox>
+      </StepCard>
+
+      <StepCard number="2" tag="Step 2 — 3 min" title="Check In Your First Guest">
+        <ol style={{paddingLeft:'1.1rem',lineHeight:2}}>
+          <li>Click the <strong style={{color:'var(--FG)'}}>"New Check-In"</strong> button in the top right corner</li>
+          <li>Fill in the form:
+            <div className="card" style={{padding:'1rem',margin:'.75rem 0',display:'grid',gap:'.5rem'}}>
+              {[['Guest Name','Sarah Mitchell'],['Email','sarah@email.com'],['Room Number','21'],['Check-in','Today\'s date'],['Check-out','2 days from today']].map(([k,v]) => (
+                <div key={k} style={{display:'flex',gap:'1rem',alignItems:'center',fontSize:'.85rem'}}>
+                  <span style={{color:'var(--M)',minWidth:110}}>{k}</span>
+                  <span style={{fontWeight:600,color:'var(--FG)',fontFamily:'JetBrains Mono'}}>{v}</span>
+                </div>
+              ))}
+            </div>
+          </li>
+          <li>Click <strong style={{color:'var(--FG)'}}>"Check In Guest"</strong></li>
+          <li>✅ A QR code appears — print it or note the room link</li>
+        </ol>
+        <div style={{height:'.75rem'}}/>
+        <ScreenPH label="Screenshot: Check-In Form" height={160}/>
+      </StepCard>
+
+      <StepCard number="3" tag="Step 3 — 2 min" title="Test the Guest Experience">
+        <p style={{marginBottom:'.75rem'}}>Open the guest link for Room 21 to see what Sarah will experience:</p>
+        <URLBox url={U.guest + '21'} label="Guest link for Room 21"/>
+        <div style={{height:'.75rem'}}/>
+        <p>The guest sees: <strong style={{color:'var(--FG)'}}>"Welcome back, Sarah Mitchell!"</strong> — personalized, instant, no login needed.</p>
+        <div style={{height:'.75rem'}}/>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1rem',marginTop:'.75rem'}}>
+          <ScreenPH label="Guest Welcome Page" height={130}/>
+          <ScreenPH label="AI Concierge Chat" height={130}/>
+        </div>
+      </StepCard>
+
+      <StepCard number="4" tag="Step 4 — 5 min" title="Set Up Your Staff Dashboard">
+        <URLBox url={U.staff} label="Staff Dashboard URL"/>
+        <div style={{height:'.75rem'}}/>
+        <p style={{marginBottom:'.75rem'}}>Log in with the same credentials and explore the three tabs:</p>
+        <div style={{display:'grid',gap:'.5rem'}}>
+          {[['🔴 Active','New requests that need attention'],['🟡 In Progress','Requests your team has accepted'],['✅ Completed','Today\'s finished requests']].map(([k,v]) => (
+            <div key={k} className="card" style={{padding:'.75rem 1rem',display:'flex',gap:.75+'rem',alignItems:'center'}}>
+              <span style={{fontWeight:700,fontSize:'.85rem',color:'var(--FG)',minWidth:120}}>{k}</span>
+              <span style={{color:'var(--M)',fontSize:'.85rem'}}>{v}</span>
+            </div>
+          ))}
+        </div>
+      </StepCard>
+
+      <OKBox>🎉 You're live! Your hotel is now running StayMate AI. Check in your next real guest using the same process above.</OKBox>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 3 — ADMIN GUIDE
+════════════════════════════════ */
+function SAdminGuide() {
+  const features = [
+    { icon:'👥', title:'Dashboard Overview', desc:'See total active guests, pending requests, occupancy rate, and today\'s check-outs at a glance.' },
+    { icon:'➕', title:'Check-In New Guest', desc:'Add guest details (name, email, room, dates). System generates unique QR code and guest link instantly.' },
+    { icon:'📋', title:'View Current Guests', desc:'Full list of active stays with status, room number, nights remaining, and quick-access actions.' },
+    { icon:'✏️', title:'Edit Guest Info', desc:'Update any guest detail mid-stay — room change, name correction, extend checkout date.' },
+    { icon:'🚪', title:'Check Out Guest', desc:'One click to mark a guest as checked out. Their QR code and link deactivate immediately.' },
+    { icon:'📊', title:'Statistics', desc:'Monthly occupancy, average stay length, total requests handled, busiest days.' },
+  ];
+
+  return (
+    <section id="admin-guide" className="reveal">
+      <SectionHead n="3" title="Admin Panel Guide" sub="Everything your front desk needs, in one simple panel."/>
+      <URLBox url={U.admin} label="Admin Panel"/>
+      <div style={{height:'1.5rem'}}/>
+      <CredBox/>
+      <div style={{height:'1.5rem'}}/>
+      <ScreenPH label="Screenshot: Admin Panel Dashboard" height={220}/>
+      <div style={{height:'2rem'}}/>
+
+      <h3 className="serif" style={{fontSize:'1.15rem',fontWeight:700,marginBottom:'1.25rem',color:'var(--FG)'}}>Features</h3>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:'1rem',marginBottom:'2rem'}}>
+        {features.map(f => (
+          <div key={f.title} className="card" style={{padding:'1.25rem'}}>
+            <div style={{fontSize:'1.5rem',marginBottom:'.5rem'}}>{f.icon}</div>
+            <h4 style={{fontWeight:700,fontSize:'.9rem',marginBottom:'.35rem',color:'var(--FG)'}}>{f.title}</h4>
+            <p style={{fontSize:'.82rem',color:'var(--M)',lineHeight:1.6}}>{f.desc}</p>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="serif" style={{fontSize:'1.15rem',fontWeight:700,marginBottom:'1.25rem',color:'var(--FG)'}}>Checking In a Guest — Step by Step</h3>
+      <ol style={{paddingLeft:'1.25rem',color:'var(--M)',lineHeight:2,fontSize:'.9rem'}}>
+        {['Open the Admin Panel and click "New Check-In" (top right button)',
+          'Enter Guest Name (exactly as you\'d like it to appear on their welcome screen)',
+          'Enter their email address (for records — not sent to them automatically)',
+          'Enter the Room Number they\'ve been assigned',
+          'Set the Check-in date (defaults to today)',
+          'Set the Check-out date',
+          'Click "Check In Guest" — the system confirms and shows the guest\'s QR code',
+          'Print the QR code or write down the room link to give to the guest'].map((s,i) => (
+          <li key={i}>{s}</li>
+        ))}
+      </ol>
+      <div style={{height:'1rem'}}/>
+      <TipBox>The guest link format is always: <strong>{U.guest}[ROOM_NUMBER]</strong>. You can open it manually from any device to test how the guest experience looks.</TipBox>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 4 — GUEST EXPERIENCE
+════════════════════════════════ */
+function SGuestGuide() {
+  const quickBtns = [['🏊','Pool Hours','6 AM – 10 PM'],['🍳','Breakfast','7–10:30 AM'],['📶','WiFi','Password shown'],['💪','Gym','24/7 access']];
+  return (
+    <section id="guest-guide" className="reveal">
+      <SectionHead n="4" title="Guest Experience Guide" sub="What every guest sees from the moment they scan their QR code."/>
+
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:'1.5rem',marginBottom:'2rem'}}>
+        <div>
+          <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>Welcome Page</h3>
+          <p style={{color:'var(--M)',fontSize:'.88rem',lineHeight:1.7,marginBottom:'1rem'}}>
+            After scanning the QR code, guests land on a beautifully personalised page:
+          </p>
+          <ul style={{paddingLeft:'1.1rem',color:'var(--M)',fontSize:'.88rem',lineHeight:2}}>
+            <li><strong style={{color:'var(--FG)'}}>Personalized greeting</strong> — "Welcome back, [Name]!"</li>
+            <li>Room number and floor</li>
+            <li>Check-in and check-out dates</li>
+            <li>Nights remaining</li>
+            <li>Your hotel's name and branding</li>
+          </ul>
+          <div style={{height:'1rem'}}/>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'.5rem'}}>
+            {quickBtns.map(([e,l,d]) => (
+              <div key={l} className="card" style={{padding:'.75rem',textAlign:'center'}}>
+                <div style={{fontSize:'1.25rem'}}>{e}</div>
+                <div style={{fontWeight:700,fontSize:'.8rem',marginTop:'.25rem',color:'var(--FG)'}}>{l}</div>
+                <div style={{fontSize:'.72rem',color:'var(--M)'}}>{d}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <ScreenPH label="Screenshot: Guest Welcome Page" height={340}/>
+        </div>
+      </div>
+
+      <div className="gold-line" style={{margin:'2rem 0'}}/>
+
+      <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>AI Concierge Chat</h3>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:'1.5rem',marginBottom:'1.5rem'}}>
+        <div>
+          <p style={{color:'var(--M)',fontSize:'.88rem',lineHeight:1.7,marginBottom:'1rem'}}>
+            Guests tap "Ask the Concierge" and get an instant AI-powered chat assistant. Available 24 hours a day, 7 days a week.
+          </p>
+          <div style={{display:'grid',gap:'.5rem'}}>
+            {[['Instant answers','Common questions answered in seconds'],['24/7 availability','No night staff needed for simple queries'],['Request routing','Towels, maintenance → your staff dashboard'],['Natural language','Guests just type normally — no menus']].map(([k,v]) => (
+              <div key={k} style={{display:'flex',gap:'.75rem',alignItems:'flex-start',fontSize:'.85rem'}}>
+                <span style={{color:'#D4AF37',marginTop:'.05rem'}}><Ic.Check/></span>
+                <div><strong style={{color:'var(--FG)'}}>{k}</strong> — <span style={{color:'var(--M)'}}>{v}</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <ScreenPH label="Screenshot: AI Chat Interface" height={260}/>
+      </div>
+
+      <div className="gold-line" style={{margin:'2rem 0'}}/>
+
+      <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>How Guests Access StayMate</h3>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'1rem'}}>
+        {[['1️⃣','Scan QR Code','Scan the code on their keycard sleeve or welcome card'],
+          ['2️⃣','Welcome Page Loads','Instantly sees their personalised room page'],
+          ['3️⃣','Tap Concierge','Opens the 24/7 AI chat in one tap'],
+          ['4️⃣','Request Fulfilled','Staff receive and action the request']].map(([n,t,d]) => (
+          <div key={t} className="card" style={{padding:'1rem',textAlign:'center'}}>
+            <div style={{fontSize:'1.75rem',marginBottom:'.5rem'}}>{n}</div>
+            <div style={{fontWeight:700,fontSize:'.85rem',marginBottom:'.35rem',color:'var(--FG)'}}>{t}</div>
+            <div style={{fontSize:'.78rem',color:'var(--M)',lineHeight:1.5}}>{d}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{height:'1rem'}}/>
+      <TipBox>No app download required. Works instantly on any smartphone (iOS or Android) using the browser. Guests don't even need to create an account.</TipBox>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 5 — STAFF DASHBOARD
+════════════════════════════════ */
+function SStaffGuide() {
+  const workflow = [
+    { icon:'👀', t:'See New Request', d:'Request appears with guest name, room, and what they need' },
+    { icon:'✋', t:'Click Accept', d:'Moves to "In Progress" — team knows it\'s being handled' },
+    { icon:'🏃', t:'Handle It', d:'Deliver towels, fix the issue, answer the question' },
+    { icon:'✅', t:'Mark Complete', d:'Moves to "Completed" — guest status updates automatically' },
+  ];
+  return (
+    <section id="staff-guide" className="reveal">
+      <SectionHead n="5" title="Staff Dashboard Guide" sub="Your team's command centre for all guest requests."/>
+
+      <URLBox url={U.staff} label="Staff Dashboard"/>
+      <div style={{height:'.75rem'}}/>
+      <CredBox/>
+      <div style={{height:'1.5rem'}}/>
+
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:'1.5rem',marginBottom:'2rem'}}>
+        <div>
+          <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>Dashboard Tabs</h3>
+          {[{label:'Active',color:'#EF4444',emoji:'🔴',desc:'New guest requests that haven\'t been accepted yet. These need immediate attention.'},
+            {label:'In Progress',color:'#D4AF37',emoji:'🟡',desc:'Requests your staff have accepted and are currently handling.'},
+            {label:'Completed',color:'#1A4D1A',emoji:'✅',desc:'Finished requests for today. Useful for shift handovers and records.'}].map(t => (
+            <div key={t.label} className="card" style={{padding:'1rem',marginBottom:'.75rem',borderLeft:`3px solid ${t.color}`}}>
+              <div style={{fontWeight:700,fontSize:'.9rem',marginBottom:'.35rem',color:'var(--FG)'}}>{t.emoji} {t.label}</div>
+              <div style={{fontSize:'.82rem',color:'var(--M)',lineHeight:1.6}}>{t.desc}</div>
+            </div>
+          ))}
+        </div>
+        <ScreenPH label="Screenshot: Staff Dashboard" height={320}/>
+      </div>
+
+      <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1.25rem',color:'var(--FG)'}}>Staff Workflow</h3>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'1rem',marginBottom:'1.5rem'}}>
+        {workflow.map((w,i) => (
+          <div key={w.t} className="card" style={{padding:'1rem',textAlign:'center'}}>
+            <div className="step-num" style={{margin:'0 auto .75rem'}}>{i+1}</div>
+            <div style={{fontSize:'1.5rem',marginBottom:'.5rem'}}>{w.icon}</div>
+            <div style={{fontWeight:700,fontSize:'.85rem',marginBottom:'.35rem',color:'var(--FG)'}}>{w.t}</div>
+            <div style={{fontSize:'.78rem',color:'var(--M)',lineHeight:1.5}}>{w.d}</div>
+          </div>
+        ))}
+      </div>
+
+      <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>Request Categories</h3>
+      <div style={{display:'flex',flexWrap:'wrap',gap:'.5rem',marginBottom:'1.5rem'}}>
+        {[['🛁 Housekeeping','Extra towels, linen change, room clean'],['🔧 Maintenance','Repairs, broken items, plumbing'],['🍽️ Room Service','Food and beverage orders'],['ℹ️ Information','Questions answered by AI or escalated'],['🚕 Transport','Taxi bookings, car hire']].map(([k,v]) => (
+          <div key={k} className="card" style={{padding:'.75rem 1rem',flex:'1 1 200px'}}>
+            <div style={{fontWeight:700,fontSize:'.85rem',marginBottom:'.25rem',color:'var(--FG)'}}>{k}</div>
+            <div style={{fontSize:'.78rem',color:'var(--M)'}}>{v}</div>
+          </div>
+        ))}
+      </div>
+      <TipBox>Assign specific staff members to check the dashboard at the start of each shift. A quick glance every 30 minutes is enough during busy periods.</TipBox>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 6 — CUSTOMIZATION
+════════════════════════════════ */
+function SCustomization() {
+  const items = [
+    'Hotel name and logo','WiFi network name & password','Breakfast service hours',
+    'Pool opening and closing times','Gym access hours','Spa appointment phone number',
+    'Room service phone number','Standard check-out time','Local attractions guide',
+    'Restaurant menu highlights','Welcome message tone','Brand colors',
+  ];
+  return (
+    <section id="customization" className="reveal">
+      <SectionHead n="6" title="Hotel Customization" sub="We'll tailor StayMate to look and feel like your hotel."/>
+
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:'1.5rem',marginBottom:'2rem'}}>
+        <div>
+          <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>What We Customize For You</h3>
+          <p style={{color:'var(--M)',fontSize:'.88rem',lineHeight:1.7,marginBottom:'1rem'}}>
+            After you sign up, our team contacts you within 24 hours to collect your hotel's details. We configure everything — you don't touch any code.
+          </p>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'.5rem'}}>
+            {items.map(item => (
+              <div key={item} style={{display:'flex',gap:'.5rem',alignItems:'center',fontSize:'.82rem',color:'var(--M)'}}>
+                <span style={{color:'#D4AF37',flexShrink:0}}><Ic.Check/></span>{item}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1rem',color:'var(--FG)'}}>QR Code Setup</h3>
+          <p style={{color:'var(--M)',fontSize:'.88rem',lineHeight:1.7,marginBottom:'1rem'}}>
+            Each room gets a unique QR code. The link format is:
+          </p>
+          <URLBox url={U.guest + '[ROOM_NUMBER]'} label="Guest link pattern"/>
+          <div style={{height:'1rem'}}/>
+          <p style={{color:'var(--M)',fontSize:'.88rem',marginBottom:'.75rem'}}>Recommended QR code placement:</p>
+          <div style={{display:'grid',gap:'.5rem'}}>
+            {[['🃏','Key Card Sleeve','Most common — guests see it at check-in'],['🛏️','Bedside Card','Discovered when they settle into their room'],['🚪','Welcome Card','Inside the room door or on the desk'],['📋','Physical Menu','On top of the in-room dining menu']].map(([e,t,d]) => (
+              <div key={t} className="card" style={{padding:'.75rem',display:'flex',gap:'.75rem',alignItems:'center'}}>
+                <span style={{fontSize:'1.25rem'}}>{e}</span>
+                <div>
+                  <div style={{fontWeight:700,fontSize:'.85rem',color:'var(--FG)'}}>{t}</div>
+                  <div style={{fontSize:'.78rem',color:'var(--M)'}}>{d}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <TipBox>Request your customization within 48 hours of signing up. Share your hotel logo, color scheme, and all the details above via email and we'll handle the rest.</TipBox>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 7 — AI QUESTIONS
+════════════════════════════════ */
+function SAIQuestions() {
+  const handled = [
+    { q:"What's the WiFi password?", a:"Provides network name & password instantly" },
+    { q:"What time is breakfast?", a:"Gives exact times and location" },
+    { q:"Where is the pool?", a:"Floor, hours, towel service info" },
+    { q:"What time is check-out?", a:"Your hotel's standard check-out time" },
+    { q:"How do I get to [landmark]?", a:"Directions and local knowledge" },
+    { q:"What's on the room service menu?", a:"Menu highlights and ordering instructions" },
+    { q:"Is the gym open now?", a:"Current status based on hours configured" },
+    { q:"Can I get a late check-out?", a:"Explains how to request — routes to front desk" },
+    { q:"Can I get extra towels?", a:"✅ Creates a Housekeeping request for staff" },
+    { q:"The shower isn't working", a:"✅ Creates a Maintenance request for staff" },
+    { q:"I'd like room service", a:"✅ Creates a Room Service request for staff" },
+    { q:"Can housekeeping clean my room?", a:"✅ Creates a Housekeeping request for staff" },
+  ];
+  return (
+    <section id="ai-questions" className="reveal">
+      <SectionHead n="7" title="What the AI Handles" sub="Questions the AI answers instantly — and requests it routes to your team."/>
+      <div style={{display:'grid',gap:'.625rem',marginBottom:'1.5rem'}}>
+        {handled.map(({q,a}) => (
+          <div key={q} className="card" style={{padding:'.875rem 1rem',display:'flex',gap:'1rem',alignItems:'flex-start'}}>
+            <div style={{fontSize:'.8rem',color:'var(--M)',flex:'0 0 42%',fontStyle:'italic'}}>"{q}"</div>
+            <div style={{flex:1,fontSize:'.82rem',color:a.includes('✅')?'#1A4D1A':'var(--FG)',fontWeight:a.includes('✅')?600:400}}>{a}</div>
+          </div>
+        ))}
+      </div>
+      <TipBox>Items marked ✅ automatically create a task in your Staff Dashboard — your team sees them immediately without the guest needing to call reception.</TipBox>
+      <div style={{height:'1rem'}}/>
+      <WarnBox>If a guest asks something the AI doesn't know (unusual edge cases), it politely suggests they call reception. No guest is ever left without a response.</WarnBox>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 8 — PRICING
+════════════════════════════════ */
+function SPricing() {
+  return (
+    <section id="pricing" className="reveal">
+      <SectionHead n="8" title="Pricing & Billing" sub="Transparent, simple pricing. No hidden fees."/>
+
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:'1.5rem',marginBottom:'2rem'}}>
+        {/* Main pricing card */}
+        <div style={{background:'#0A2E36',borderRadius:'1.25rem',padding:'2rem',border:'1px solid rgba(212,175,55,.25)',gridColumn:'span 1'}}>
+          <div style={{fontSize:'.72rem',fontWeight:700,letterSpacing:'.14em',textTransform:'uppercase',color:'rgba(212,175,55,.7)',marginBottom:'.75rem'}}>Monthly Subscription</div>
+          <div style={{display:'flex',alignItems:'flex-end',gap:'.5rem',marginBottom:'.25rem'}}>
+            <span className="serif" style={{fontSize:'3.5rem',fontWeight:800,color:'#D4AF37',lineHeight:1}}>7,900</span>
+            <div style={{paddingBottom:'.5rem'}}>
+              <div style={{color:'#D4AF37',fontWeight:600,fontSize:.9+'rem'}}>KES</div>
+              <div style={{color:'rgba(248,246,240,.4)',fontSize:'.8rem'}}>/month</div>
+            </div>
+          </div>
+          <div style={{height:'1px',background:'rgba(212,175,55,.15)',margin:'1.25rem 0'}}/>
+          <div style={{display:'grid',gap:'.75rem'}}>
+            {['Unlimited guest check-ins','24/7 AI concierge for all guests','Staff dashboard access','Customized hotel branding','All updates & new features','Email & WhatsApp support'].map(f => (
+              <div key={f} style={{display:'flex',gap:'.625rem',alignItems:'center',fontSize:'.875rem',color:'rgba(248,246,240,.8)'}}>
+                <span style={{color:'#D4AF37',flexShrink:0}}><Ic.Check/></span>{f}
+              </div>
+            ))}
+          </div>
+          <div style={{height:'1.5rem'}}/>
+          <div style={{background:'rgba(212,175,55,.1)',border:'1px solid rgba(212,175,55,.25)',borderRadius:'.75rem',padding:'.875rem',display:'flex',gap:.625+'rem',alignItems:'center',flexWrap:'wrap'}}>
+            <div>
+              <div style={{color:'#D4AF37',fontWeight:700,fontSize:'.85rem'}}>🎁 First month FREE</div>
+              <div style={{color:'rgba(248,246,240,.5)',fontSize:'.78rem'}}>No credit card required to start</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="card" style={{padding:'1.25rem',marginBottom:'1rem'}}>
+            <h4 style={{fontWeight:700,marginBottom:'.75rem',fontSize:'.95rem',color:'var(--FG)'}}>💳 Payment Methods</h4>
+            {[['📱 M-Pesa','Paybill / Send Money — easiest option'],['🏦 Bank Transfer','RTGS or EFT transfer'],['🔄 Standing Order','Set up with your bank for automatic monthly payment']].map(([k,v]) => (
+              <div key={k} style={{display:'flex',gap:'.75rem',padding:'.5rem 0',borderBottom:'1px solid var(--BR)',fontSize:'.85rem'}}>
+                <span style={{fontWeight:700,minWidth:140,color:'var(--FG)'}}>{k}</span>
+                <span style={{color:'var(--M)'}}>{v}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="card" style={{padding:'1.25rem'}}>
+            <h4 style={{fontWeight:700,marginBottom:'.75rem',fontSize:'.95rem',color:'var(--FG)'}}>🔧 One-Time Setup Fee</h4>
+            <div style={{display:'flex',alignItems:'baseline',gap:'.5rem',marginBottom:'.75rem'}}>
+              <span className="serif" style={{fontSize:'2rem',fontWeight:800,color:'var(--FG)'}}>2,500</span>
+              <span style={{color:'var(--M)',fontSize:'.85rem'}}>KES, once</span>
+            </div>
+            <div style={{color:'var(--M)',fontSize:'.85rem',lineHeight:1.7}}>
+              Covers: hotel branding setup, QR code templates, system configuration, and a live 30-minute onboarding call.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <a href={U.calendly} target="_blank" rel="noopener"
+         className="btn-gold" style={{padding:'.9rem 2rem',fontSize:.9+'rem',textDecoration:'none',display:'inline-flex'}}>
+        📅 Book Your Free Demo Call <Ic.Arr/>
+      </a>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 9 — SUPPORT
+════════════════════════════════ */
+function SSupport() {
+  const issues = [
+    {
+      title:"Guest can't access their page",
+      fixes:["Confirm the room number in the URL matches exactly (e.g., room=21 not room=021)","Check the guest is checked in and status shows 'Active' in Admin Panel","Try the link yourself to verify it loads","Contact support if the guest is correctly checked in but page won't load"],
+    },
+    {
+      title:"Requests not appearing on Staff Dashboard",
+      fixes:["Refresh the dashboard page (Ctrl+R / Cmd+R)","Check your internet connection","Confirm you're logged in with the correct credentials","Requests may take up to 10 seconds to appear after guest submission"],
+    },
+    {
+      title:"AI not responding in chat",
+      fixes:["Check the guest's internet connection","Ask them to refresh the page","Clear browser cache if it persists","Contact support — we'll investigate within 2 hours"],
+    },
+    {
+      title:"Can't log in to Admin or Staff panel",
+      fixes:["Double-check email: staff@staymate.demo and password: 123456","Try an incognito/private browsing window","Clear cookies and try again","Contact support to reset credentials"],
+    },
+  ];
+
+  return (
+    <section id="support" className="reveal">
+      <SectionHead n="9" title="Support & Troubleshooting" sub="Most issues resolve in under 2 minutes. Here's how."/>
+
+      {/* Contact cards */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:'1rem',marginBottom:'2.5rem'}}>
+        <a href={`mailto:${U.email}`}
+           style={{background:'#0A2E36',borderRadius:'1rem',padding:'1.25rem',textDecoration:'none',border:'1px solid rgba(212,175,55,.2)',display:'block'}}>
+          <div style={{fontSize:'1.75rem',marginBottom:'.625rem'}}>📧</div>
+          <div style={{color:'#D4AF37',fontWeight:700,fontSize:'.9rem',marginBottom:'.25rem'}}>Email Support</div>
+          <div style={{color:'rgba(248,246,240,.5)',fontSize:'.8rem',marginBottom:'.5rem'}}>Response within 2 hours</div>
+          <div style={{color:'rgba(248,246,240,.7)',fontSize:'.78rem',fontFamily:'JetBrains Mono'}}>{U.email}</div>
+        </a>
+        <a href={U.wa} target="_blank" rel="noopener"
+           style={{background:'#1A4D1A',borderRadius:'1rem',padding:'1.25rem',textDecoration:'none',border:'1px solid rgba(26,77,26,.4)',display:'block'}}>
+          <div style={{fontSize:'1.75rem',marginBottom:'.625rem'}}>💬</div>
+          <div style={{color:'#d1fae5',fontWeight:700,fontSize:'.9rem',marginBottom:'.25rem'}}>WhatsApp Support</div>
+          <div style={{color:'rgba(209,250,229,.5)',fontSize:'.8rem',marginBottom:'.5rem'}}>Fastest — usually instant</div>
+          <div style={{color:'rgba(209,250,229,.7)',fontSize:'.78rem',fontFamily:'JetBrains Mono'}}>+254 704 925 908</div>
+        </a>
+        <a href={U.calendly} target="_blank" rel="noopener"
+           style={{background:'var(--S)',borderRadius:'1rem',padding:'1.25rem',textDecoration:'none',border:'1px solid var(--BR)',display:'block'}}>
+          <div style={{fontSize:'1.75rem',marginBottom:'.625rem'}}>📅</div>
+          <div style={{color:'var(--FG)',fontWeight:700,fontSize:'.9rem',marginBottom:'.25rem'}}>Book a Call</div>
+          <div style={{color:'var(--M)',fontSize:'.8rem',marginBottom:'.5rem'}}>Free 30-min support session</div>
+          <div style={{color:'#D4AF37',fontSize:'.78rem',fontWeight:600}}>Book via Calendly →</div>
+        </a>
+      </div>
+
+      <h3 className="serif" style={{fontSize:'1.1rem',fontWeight:700,marginBottom:'1.25rem',color:'var(--FG)'}}>Common Issues & Fixes</h3>
+      <div style={{display:'grid',gap:'1rem'}}>
+        {issues.map(issue => (
+          <div key={issue.title} className="card" style={{padding:'1.25rem'}}>
+            <div style={{fontWeight:700,fontSize:'.95rem',marginBottom:.75+'rem',color:'var(--FG)',display:'flex',gap:'.5rem',alignItems:'center'}}>
+              <span style={{color:'#EF4444'}}><Ic.Warn/></span> {issue.title}
+            </div>
+            <ol style={{paddingLeft:'1.1rem',color:'var(--M)',fontSize:'.85rem',lineHeight:1.9}}>
+              {issue.fixes.map((f,i) => <li key={i}>{f}</li>)}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ════════════════════════════════
+   SECTION 10 — BEST PRACTICES
+════════════════════════════════ */
+function SBestPractices() {
+  const roles = [
+    {
+      emoji:'🛎️', role:'Front Desk / Reception',
+      tips:['Check in guests immediately upon arrival — do not wait','Hand the QR code with the room key and say: "Scan this for 24/7 concierge service, pool hours, WiFi, and more."','Keep the Admin Panel open in a browser tab throughout your shift','If a guest has trouble, open their guest link yourself and show them on your phone'],
+    },
+    {
+      emoji:'🧹', role:'Housekeeping Team',
+      tips:['Check the Staff Dashboard at the start of every shift','Prioritise requests by time received (oldest first)','Click "Accept" as soon as you take a request so colleagues know it\'s handled','Mark "Complete" only after the task is fully done','Check dashboard at least once per hour during your shift'],
+    },
+    {
+      emoji:'🔧', role:'Maintenance Team',
+      tips:['Monitor dashboard for repair and maintenance categories','Accept urgent items (broken shower, no hot water) first','Update status as you work — guests are watching','For complex repairs, leave a note via reception so the guest is informed','Mark complete after the fix is confirmed working'],
+    },
+    {
+      emoji:'👔', role:'Management & Owners',
+      tips:['Review the Statistics section weekly for occupancy and request trends','Use request volume to plan staffing levels','Check average response times — aim for under 15 minutes on housekeeping','Share guest request data in weekly team briefings','Consider displaying the WiFi QR in common areas to increase usage'],
+    },
+  ];
+  return (
+    <section id="best-practices" className="reveal">
+      <SectionHead n="10" title="Best Practices" sub="How to get maximum value from StayMate — by role."/>
+      <div style={{display:'grid',gap:'1.25rem',marginBottom:'2rem'}}>
+        {roles.map(r => (
+          <div key={r.role} className="card" style={{padding:'1.5rem'}}>
+            <h3 style={{fontWeight:700,fontSize:'1rem',marginBottom:'.875rem',color:'var(--FG)',display:'flex',alignItems:'center',gap:'.625rem'}}>
+              <span style={{fontSize:'1.5rem'}}>{r.emoji}</span> {r.role}
+            </h3>
+            <ul style={{paddingLeft:'1.1rem',color:'var(--M)',fontSize:'.88rem',lineHeight:2}}>
+              {r.tips.map((t,i) => <li key={i}>{t}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {/* CTA */}
+      <div style={{background:'#0A2E36',borderRadius:'1.25rem',padding:'2rem',textAlign:'center',border:'1px solid rgba(212,175,55,.2)'}}>
+        <div style={{fontSize:'2rem',marginBottom:'.75rem'}}>🎉</div>
+        <h3 className="serif" style={{fontSize:'1.5rem',fontWeight:800,color:'#F8F6F0',marginBottom:'.75rem'}}>You're Ready to Go Live</h3>
+        <p style={{color:'rgba(248,246,240,.6)',fontSize:'.9rem',maxWidth:440,margin:'0 auto 1.5rem',lineHeight:1.7}}>
+          Questions? We're a message away. Our team typically responds within 2 hours.
+        </p>
+        <div style={{display:'flex',justifyContent:'center',flexWrap:'wrap',gap:'.75rem'}}>
+          <a href={U.calendly} target="_blank" rel="noopener" className="btn-gold"
+             style={{padding:'.8rem 1.5rem',textDecoration:'none',fontSize:'.9rem'}}>
+            📅 Book Onboarding Call <Ic.Arr/>
+          </a>
+          <a href={`mailto:${U.email}`} className="btn-outline-w"
+             style={{padding:'.8rem 1.5rem',textDecoration:'none',fontSize:'.9rem'}}>
+            📧 Email Us
+          </a>
+          <a href={U.wa} target="_blank" rel="noopener" className="btn-outline-w"
+             style={{padding:'.8rem 1.5rem',textDecoration:'none',fontSize:'.9rem'}}>
+            💬 WhatsApp
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── FOOTER ── */
+function Footer() {
+  return (
+    <footer style={{background:'#0A2E36',borderTop:'1px solid rgba(212,175,55,.15)',padding:'2.5rem 1.5rem',textAlign:'center'}}>
+      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:'.75rem'}}>
+        <Logo size={40}/>
+        <div className="serif" style={{color:'#F8F6F0',fontWeight:800,fontSize:'1.1rem'}}>
+          StayMate<span style={{color:'#D4AF37'}}>AI</span>
+        </div>
+        <p style={{color:'rgba(248,246,240,.4)',fontSize:'.8rem',display:'flex',alignItems:'center',gap:'.35rem'}}>
+          Built with <span style={{color:'#EF4444'}}>❤️</span> for hotel teams everywhere
+        </p>
+        <p style={{color:'rgba(248,246,240,.25)',fontSize:'.75rem'}}>© 2026 StayMate AI — Client Manual v2.0</p>
+      </div>
+    </footer>
+  );
+}
+
+/* ── APP ── */
+function App() {
+  const [dark, setDark] = useState(false);
+  const [active, setActive] = useState('welcome');
+  const [tocOpen, setTocOpen] = useState(false);
+
+  // Dark mode
+  useEffect(() => {
+    document.getElementById('html-root').setAttribute('data-dark', String(dark));
+  }, [dark]);
+
+  // Active section tracker
+  useEffect(() => {
+    const ids = TOC.map(t => t.id);
+    const observers = [];
+    const counts = {};
+
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const obs = new IntersectionObserver(([e]) => {
+        counts[id] = e.isIntersecting ? 1 : 0;
+        const visible = ids.filter(i => counts[i]);
+        if (visible.length) setActive(visible[0]);
+      }, { rootMargin:'-60px 0px -60% 0px', threshold:0 });
+      obs.observe(el);
+      observers.push(obs);
+    });
+    return () => observers.forEach(o => o.disconnect());
+  }, []);
+
+  // Scroll reveal
+  useEffect(() => {
+    const obs = new IntersectionObserver(
+      entries => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); }),
+      { threshold:.05, rootMargin:'0px 0px -40px 0px' }
+    );
+    setTimeout(() => {
+      document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+    }, 100);
+    return () => obs.disconnect();
+  }, []);
+
+  const sections = [
+    { id:'welcome',         C: SWelcome },
+    { id:'quick-start',     C: SQuickStart },
+    { id:'admin-guide',     C: SAdminGuide },
+    { id:'guest-guide',     C: SGuestGuide },
+    { id:'staff-guide',     C: SStaffGuide },
+    { id:'customization',   C: SCustomization },
+    { id:'ai-questions',    C: SAIQuestions },
+    { id:'pricing',         C: SPricing },
+    { id:'support',         C: SSupport },
+    { id:'best-practices',  C: SBestPractices },
+  ];
+
+  return (
+    <div style={{minHeight:'100vh',background:'var(--BG)',color:'var(--FG)',transition:'background .25s,color .25s'}}>
+      <ProgressBar/>
+      <Nav dark={dark} setDark={setDark} onToc={() => setTocOpen(true)}/>
+      <TocDrawer open={tocOpen} onClose={() => setTocOpen(false)} active={active}/>
+
+      <div className="layout">
+        <Sidebar active={active}/>
+        <main className="content-area">
+          {sections.map(({ id, C }) => (
+            <div key={id} id={id} className="section-wrap">
+              <C/>
+            </div>
+          ))}
+          <Footer/>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
